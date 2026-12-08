@@ -1,0 +1,39 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: delyc-api-bluegreen
+  namespace: delyc-demo
+spec:
+  replicas: 3
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {app: delyc-api-bg}
+  strategy:
+    blueGreen:
+      activeService: delyc-api-bg-active     # lo que ven los usuarios
+      previewService: delyc-api-bg-preview   # para probar la versión nueva
+      autoPromotionEnabled: false            # la promoción es siempre manual
+      scaleDownDelaySeconds: 300             # la versión vieja sigue viva 5 min: rollback inmediato
+  template:
+    metadata:
+      labels: {app: delyc-api-bg}
+    spec:
+      containers:
+        - name: api
+          image: delyc-api:v1
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8000}]
+          envFrom:
+            - configMapRef: {name: delyc-config}
+            - secretRef: {name: delyc-secret}
+          readinessProbe:
+            httpGet: {path: /api/health/, port: 8000}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /api/health/, port: 8000}
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}

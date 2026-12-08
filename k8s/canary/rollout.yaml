@@ -1,0 +1,47 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: delyc-api-canary
+  namespace: delyc-demo
+spec:
+  replicas: 5
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app: delyc-api-canary }
+  strategy:
+    canary:
+      stableService: delyc-api-stable
+      canaryService: delyc-api-canary-svc
+      steps:
+        - setWeight: 20
+        - pause: {} # sin duración: espera a que alguien promueva
+        - setWeight: 40
+        - pause: { duration: 60s } # ventana para validar a mano
+        - setWeight: 60
+        - pause: { duration: 60s }
+        - setWeight: 80
+        - pause: { duration: 60s }
+        # después del último paso llega solo al 100 %
+  template:
+    metadata:
+      labels: { app: delyc-api-canary }
+    spec:
+      containers:
+        - name: api
+          image: delyc-api:v1
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          envFrom:
+            - configMapRef: { name: delyc-config }
+            - secretRef: { name: delyc-secret }
+          readinessProbe:
+            httpGet: { path: /api/health/, port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /api/health/, port: 8000 }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }

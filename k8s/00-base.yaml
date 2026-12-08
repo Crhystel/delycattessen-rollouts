@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: delyc-demo}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: delyc-config, namespace: delyc-demo}
+data:
+  ALLOWED_HOSTS: "*"
+  HTTPS_ONLY: "False"
+  DB_NAME: demo
+  DB_USER: demo
+  DB_HOST: localhost
+  DB_PORT: "5432"
+  RABBITMQ_URL: memory://
+  EMAIL_HOST_USER: demo@example.com

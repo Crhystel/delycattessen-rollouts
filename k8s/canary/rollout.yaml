@@ -28,7 +28,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: delyc-api:v2
+          image: delyc-api:v2-bug
           imagePullPolicy: IfNotPresent
           ports: [{ containerPort: 8000 }]
           envFrom:

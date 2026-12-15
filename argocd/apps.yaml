@@ -1,0 +1,36 @@
+# Sin syncPolicy.automated: Argo CD solo aplica cuando se pulsa Sync (manual)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: delyc-canary
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Crhystel/delycattessen-rollouts.git
+    targetRevision: main
+    path: k8s/canary
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: delyc-demo
+  ignoreDifferences:
+    - kind: Service
+      jsonPointers: [/spec/selector]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: delyc-bluegreen
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Crhystel/delycattessen-rollouts.git
+    targetRevision: main
+    path: k8s/bluegreen
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: delyc-demo
+  ignoreDifferences:
+    - kind: Service
+      jsonPointers: [/spec/selector]
